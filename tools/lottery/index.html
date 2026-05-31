@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>抽籤工具</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #111;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 4px;
+      color: #ff9900;
+      margin-bottom: 32px;
+      text-shadow: 0 0 20px #ff990066;
+    }
+
+    .settings {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: #aaa;
+      letter-spacing: 1px;
+    }
+
+    input[type="number"] {
+      width: 80px;
+      padding: 8px;
+      background: #222;
+      border: 1px solid #444;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1.1rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus { border-color: #ff9900; }
+
+    .btn-draw {
+      padding: 12px 40px;
+      background: #ff9900;
+      color: #111;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 0 20px #ff990055;
+      margin-bottom: 40px;
+    }
+
+    .btn-draw:hover { box-shadow: 0 0 30px #ff9900aa; }
+    .btn-draw:active { transform: scale(0.97); }
+    .btn-draw:disabled { background: #555; color: #888; cursor: not-allowed; box-shadow: none; }
+
+    .slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 32px;
+      min-height: 100px;
+    }
+
+    .slot {
+      width: 90px;
+      height: 90px;
+      background: #1a1a1a;
+      border: 2px solid #333;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: bold;
+      color: #555;
+      transition: border-color 0.3s, color 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slot.rolling {
+      border-color: #ff9900;
+      color: #ff9900;
+      animation: glow 0.3s infinite alternate;
+    }
+
+    .slot.done {
+      border-color: #ff9900;
+      color: #fff;
+      background: #1f1500;
+      box-shadow: 0 0 20px #ff990044;
+    }
+
+    @keyframes glow {
+      from { box-shadow: 0 0 8px #ff990066; }
+      to   { box-shadow: 0 0 24px #ff9900cc; }
+    }
+
+    .history {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .history h2 {
+      font-size: 0.85rem;
+      color: #666;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      color: #aaa;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .history-item span { color: #ff9900; }
+
+    .btn-reset {
+      padding: 12px 28px;
+      background: transparent;
+      color: #ff9900;
+      border: 2px solid #ff9900;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .btn-reset:hover { background: #ff990022; }
+
+    .btn-clear {
+      margin-top: 12px;
+      padding: 6px 20px;
+      background: transparent;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #555;
+      cursor: pointer;
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+      width: 100%;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .btn-clear:hover { border-color: #ff9900; color: #ff9900; }
+
+    .error {
+      color: #ff4444;
+      font-size: 0.85rem;
+      margin-top: -24px;
+      margin-bottom: 16px;
+      min-height: 20px;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎯 抽籤工具</h1>
+
+<div class="settings">
+  <div class="field">
+    <label>最小值</label>
+    <input type="number" id="minVal" value="1" min="0">
+  </div>
+  <div class="field">
+    <label>最大值</label>
+    <input type="number" id="maxVal" value="35" min="1">
+  </div>
+  <div class="field">
+    <label>抽出個數</label>
+    <input type="number" id="count" value="3" min="1">
+  </div>
+</div>
+
+<div class="error" id="errorMsg"></div>
+
+<div style="display:flex;gap:12px;margin-bottom:40px;">
+  <button class="btn-draw" id="drawBtn" onclick="startDraw()" style="margin-bottom:0">開始抽籤</button>
+  <button class="btn-reset" onclick="resetDraw()">重置</button>
+</div>
+
+<div class="slots" id="slots"></div>
+
+<div class="history" id="historySection" style="display:none">
+  <h2>📋 本次紀錄</h2>
+  <div class="history-list" id="historyList"></div>
+  <button class="btn-clear" onclick="clearHistory()">清除紀錄</button>
+</div>
+
+<script>
+  let isDrawing = false;
+  let history = [];
+
+  function getInputs() {
+    const min = parseInt(document.getElementById('minVal').value);
+    const max = parseInt(document.getElementById('maxVal').value);
+    const count = parseInt(document.getElementById('count').value);
+    return { min, max, count };
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMsg').textContent = msg;
+  }
+
+  function validate() {
+    const { min, max, count } = getInputs();
+    if (isNaN(min) || isNaN(max) || isNaN(count)) return '請填入有效數字';
+    if (min >= max) return '最小值必須小於最大值';
+    const range = max - min + 1;
+    if (count < 1) return '抽出個數至少為 1';
+    if (count > range) return `區間只有 ${range} 個數，無法抽出 ${count} 個（不重複）`;
+    return null;
+  }
+
+  function pickUnique(min, max, count) {
+    const pool = [];
+    for (let i = min; i <= max; i++) pool.push(i);
+    const result = [];
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      result.push(pool.splice(idx, 1)[0]);
+    }
+    return result;
+  }
+
+  function buildSlots(count) {
+    const container = document.getElementById('slots');
+    container.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const div = document.createElement('div');
+      div.className = 'slot';
+      div.id = `slot-${i}`;
+      div.textContent = '?';
+      container.appendChild(div);
+    }
+  }
+
+  function animateSlot(slotEl, finalValue, min, max, duration, onDone) {
+    slotEl.className = 'slot rolling';
+    const interval = setInterval(() => {
+      slotEl.textContent = Math.floor(Math.random() * (max - min + 1)) + min;
+    }, 60);
+
+    setTimeout(() => {
+      clearInterval(interval);
+      slotEl.textContent = finalValue;
+      slotEl.className = 'slot done';
+      onDone();
+    }, duration);
+  }
+
+  function startDraw() {
+    if (isDrawing) return;
+    const err = validate();
+    showError(err || '');
+    if (err) return;
+
+    const { min, max, count } = getInputs();
+    const results = pickUnique(min, max, count);
+    buildSlots(count);
+    isDrawing = true;
+    document.getElementById('drawBtn').disabled = true;
+
+    let done = 0;
+    results.forEach((val, i) => {
+      const delay = i * 400;
+      setTimeout(() => {
+        const slotEl = document.getElementById(`slot-${i}`);
+        const duration = 1200 + Math.random() * 600;
+        animateSlot(slotEl, val, min, max, duration, () => {
+          done++;
+          if (done === count) {
+            isDrawing = false;
+            document.getElementById('drawBtn').disabled = false;
+            addHistory(results, min, max);
+          }
+        });
+      }, delay);
+    });
+  }
+
+  function addHistory(results, min, max) {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    history.unshift({ time: timeStr, results: [...results], range: `${min}～${max}` });
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const section = document.getElementById('historySection');
+    const list = document.getElementById('historyList');
+    if (history.length === 0) { section.style.display = 'none'; return; }
+    section.style.display = 'block';
+    list.innerHTML = history.map(h =>
+      `<div class="history-item">
+        <span>[${h.range}] ${h.results.join('、')}</span>
+        <small>${h.time}</small>
+      </div>`
+    ).join('');
+  }
+
+  function resetDraw() {
+    if (isDrawing) return;
+    document.getElementById('slots').innerHTML = '';
+    showError('');
+  }
+
+  function clearHistory() {
+    history = [];
+    document.getElementById('slots').innerHTML = '';
+    renderHistory();
+  }
+</script>
+
+</body>
+</html>
